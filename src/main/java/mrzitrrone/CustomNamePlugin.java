@@ -1,5 +1,7 @@
 package mrzitrrone;
 
+import mrzitrrone.api.CustomNameAPI;
+import mrzitrrone.api.CustomNameAPIImpl;
 import mrzitrrone.commands.CustomNameCommand;
 import mrzitrrone.commands.PrefixCommand;
 import mrzitrrone.listeners.ChatListener;
@@ -15,6 +17,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
@@ -31,6 +34,7 @@ public class CustomNamePlugin extends JavaPlugin {
     private File namesFile;
     private FileConfiguration namesConfig;
     private GUIListener guiListener;
+    private CustomNameAPI api;
 
     @Override
     public void onEnable() {
@@ -58,23 +62,31 @@ public class CustomNamePlugin extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(chatListener, this);
         Bukkit.getPluginManager().registerEvents(guiListener, this);
 
+        // Öffentliche Entwickler-API im Bukkit ServicesManager registrieren
+        api = new CustomNameAPIImpl(this);
+        Bukkit.getServicesManager().register(CustomNameAPI.class, api, this, ServicePriority.Normal);
+
         if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
             new CustomNamePlaceholder(this).register();
             getLogger().info("PlaceholderAPI gefunden!");
         }
 
-        getLogger().info("CustomName aktiviert! (Scheduler: "
+        getLogger().info("CustomName aktiviert! (API registriert, Scheduler: "
                 + (SchedulerUtil.isFolia() ? "Folia" : "Paper/Spigot") + ")");
     }
 
     @Override
     public void onDisable() {
+        Bukkit.getServicesManager().unregisterAll(this);
+        api = null;
+
         if (nameManager != null) {
             nameManager.saveNamesSync();
         }
         if (prefixManager != null) {
             prefixManager.saveSync();
         }
+        instance = null;
         getLogger().info("CustomName deaktiviert!");
     }
 
@@ -112,6 +124,7 @@ public class CustomNamePlugin extends JavaPlugin {
     }
 
     public static CustomNamePlugin getInstance() { return instance; }
+    public CustomNameAPI getApi() { return api; }
     public NameManager getNameManager() { return nameManager; }
     public PrefixManager getPrefixManager() { return prefixManager; }
     public ConfigManager getConfigManager() { return configManager; }

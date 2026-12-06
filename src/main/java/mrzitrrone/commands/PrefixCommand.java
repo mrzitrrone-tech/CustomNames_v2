@@ -18,7 +18,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.UUID;
 
 /**
  * /prefix &lt;MiniMessage&gt;
@@ -79,12 +78,16 @@ public class PrefixCommand implements CommandExecutor, TabCompleter {
                 return true;
             }
             String raw = String.join(" ", java.util.Arrays.copyOfRange(args, 2, args.length));
-            if (!applyPrefix(sender, target.getUniqueId(), raw)) {
+            mrzitrrone.api.NameChangeResult res = prefixManager().validateAndSetPrefixForUuid(target.getUniqueId(), raw);
+            if (!res.isSuccess()) {
+                if (res.message() != null) {
+                    sender.sendMessage(res.message());
+                }
                 return true;
             }
             sender.sendMessage(config().msg("prefix-changed-other",
                     Text.placeholder("player", target.getName() == null ? args[1] : target.getName()),
-                    Text.placeholder("prefix", Text.parse(raw))));
+                    Text.placeholder("prefix", res.formattedValue() != null ? res.formattedValue() : Text.parse(raw))));
             return true;
         }
 
@@ -100,9 +103,10 @@ public class PrefixCommand implements CommandExecutor, TabCompleter {
                     sender.sendMessage(config().msg("player-not-found", Text.placeholder("player", args[1])));
                     return true;
                 }
-                prefixManager().removePrefix(target.getUniqueId());
-                sender.sendMessage(config().msg("prefix-reset-other",
-                        Text.placeholder("player", target.getName() == null ? args[1] : target.getName())));
+                if (prefixManager().removePrefix(target.getUniqueId())) {
+                    sender.sendMessage(config().msg("prefix-reset-other",
+                            Text.placeholder("player", target.getName() == null ? args[1] : target.getName())));
+                }
                 return true;
             }
 
@@ -110,8 +114,9 @@ public class PrefixCommand implements CommandExecutor, TabCompleter {
                 sender.sendMessage(config().msg("players-only"));
                 return true;
             }
-            prefixManager().removePrefix(player.getUniqueId());
-            player.sendMessage(config().msg("prefix-reset"));
+            if (prefixManager().removePrefix(player.getUniqueId())) {
+                player.sendMessage(config().msg("prefix-reset"));
+            }
             return true;
         }
 
@@ -145,42 +150,10 @@ public class PrefixCommand implements CommandExecutor, TabCompleter {
 
         // ===== /prefix <MiniMessage> =====
         String raw = String.join(" ", args);
-        if (!applyPrefix(player, player.getUniqueId(), raw)) {
-            return true;
+        mrzitrrone.api.NameChangeResult res = prefixManager().validateAndSetPrefix(player, raw, true);
+        if (res.message() != null) {
+            player.sendMessage(res.message());
         }
-        player.sendMessage(config().msg("prefix-changed", Text.placeholder("prefix", Text.parse(raw))));
-        return true;
-    }
-
-    /** Validiert und setzt das Prefix. Gibt false zurück, wenn etwas ungültig war. */
-    private boolean applyPrefix(CommandSender sender, UUID uuid, String raw) {
-        if (raw == null || raw.isBlank()) {
-            sender.sendMessage(config().msg("prefix-usage"));
-            return false;
-        }
-
-        if (!Text.isValid(raw)) {
-            sender.sendMessage(config().msg("invalid-format"));
-            return false;
-        }
-
-        String plain = Text.plain(raw);
-        int max = prefixManager().getMaxLength();
-        if (plain.length() > max) {
-            sender.sendMessage(config().msg("prefix-too-long", Text.placeholder("max", String.valueOf(max))));
-            return false;
-        }
-
-        List<String> blocked = plugin.getConfig().getStringList("prefix.blocked-words");
-        String lower = plain.toLowerCase(Locale.ROOT);
-        for (String word : blocked) {
-            if (!word.isEmpty() && lower.contains(word.toLowerCase(Locale.ROOT))) {
-                sender.sendMessage(config().msg("prefix-blocked"));
-                return false;
-            }
-        }
-
-        prefixManager().setPrefix(uuid, Text.toMiniMessage(raw));
         return true;
     }
 

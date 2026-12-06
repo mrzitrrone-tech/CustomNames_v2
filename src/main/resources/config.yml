@@ -21,6 +21,10 @@ update-tablist: true
 
 name:
   max-length: 32
+  # Verbotene Wörter im Namen (optional)
+  blocked-words:
+    - 'admin'
+    - 'owner'
 
 # ==========================================================
 #  PREFIX SYSTEM  ->  /prefix <MiniMessage>
@@ -109,6 +113,14 @@ gui:
       slot: 42
       material: STRUCTURE_VOID
       name: '<red>Prefix entfernen</red>'
+      lore: []
+
+    # --- ZURÜCK-BUTTON (wird automatisch angezeigt, wenn über die API z.B. aus /settings geöffnet) ---
+    back:
+      enabled: true
+      slot: 48
+      material: ARROW
+      name: '<yellow>Zurück</yellow>'
       lore: []
 
     # --- SCHLIESSEN-BUTTON ---
