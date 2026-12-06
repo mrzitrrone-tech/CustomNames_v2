@@ -10,8 +10,11 @@ messages:
   no-permission-prefix: '<red>Du hast keine Berechtigung für ein eigenes Prefix!'
 
   name-changed: '<green>Dein Name wurde geändert: <reset><name>'
+  name-changed-other: '<green>Name von <white><player></white> geändert: <reset><name>'
   name-reset: '<green>Dein Name wurde zurückgesetzt!'
+  name-reset-other: '<green>Name von <white><player></white> wurde zurückgesetzt!'
   name-too-long: '<red>Dein Name ist zu lang! Maximum: <max> Zeichen'
+  name-blocked: '<red>Dieser Name ist nicht erlaubt!'
 
   prefix-changed: '<green>Dein Prefix wurde gesetzt: <reset><prefix>'
   prefix-changed-other: '<green>Prefix von <white><player></white> gesetzt: <reset><prefix>'

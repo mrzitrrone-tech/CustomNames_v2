@@ -10,7 +10,7 @@ softdepend: [PlaceholderAPI]
 commands:
   customname:
     description: Ändere deinen angezeigten Namen
-    usage: /customname [MiniMessage Format]
+    usage: /customname [MiniMessage Format] | /customname reset | /customname set <Spieler> <Name>
     aliases: [cn, nickname]
   prefix:
     description: Setze dein Prefix (MiniMessage)
@@ -24,6 +24,9 @@ permissions:
   customname.nick:
     description: Erlaubt das Ändern des kompletten Namens (Nick)
     default: false
+  customname.others:
+    description: Erlaubt das Ändern von CustomNames anderer Spieler
+    default: op
   customname.prefix.use:
     description: Erlaubt das Setzen eines eigenen Prefixes
     default: false

@@ -1,6 +1,7 @@
 package mrzitrrone.gui;
 
 import mrzitrrone.CustomNamePlugin;
+import mrzitrrone.api.ColorPreset;
 import mrzitrrone.util.Text;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -13,11 +14,14 @@ import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
+import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * Baut die GUIs des Plugins komplett aus der config.yml.
@@ -27,10 +31,16 @@ public class CustomNameGUI {
 
     private final CustomNamePlugin plugin;
     private final Player player;
+    private final Consumer<Player> backCallback;
 
     public CustomNameGUI(CustomNamePlugin plugin, Player player) {
+        this(plugin, player, null);
+    }
+
+    public CustomNameGUI(CustomNamePlugin plugin, Player player, @Nullable Consumer<Player> backCallback) {
         this.plugin = plugin;
         this.player = player;
+        this.backCallback = backCallback;
     }
 
     // ==================================================================
@@ -43,7 +53,7 @@ public class CustomNameGUI {
                 ? "<gray>CustomName"
                 : gui.getString("title", "<gray>CustomName"), resolvers());
 
-        CustomNameHolder holder = new CustomNameHolder(CustomNameHolder.MenuType.MAIN);
+        CustomNameHolder holder = new CustomNameHolder(CustomNameHolder.MenuType.MAIN, backCallback);
         Inventory inv = Bukkit.createInventory(holder, rows * 9, title);
         holder.bind(inv);
 
@@ -59,6 +69,23 @@ public class CustomNameGUI {
                 place(inv, holder, reserved, items.getConfigurationSection("prefix"), MenuAction.of(MenuAction.Type.INPUT_PREFIX), 24);
                 place(inv, holder, reserved, items.getConfigurationSection("reset"), MenuAction.of(MenuAction.Type.RESET_NAME), 38);
                 place(inv, holder, reserved, items.getConfigurationSection("reset-prefix"), MenuAction.of(MenuAction.Type.RESET_PREFIX), 42);
+
+                // Optionaler Zurück-Button (z.B. wenn aus /settings via API geöffnet)
+                if (backCallback != null) {
+                    ConfigurationSection backSec = items.getConfigurationSection("back");
+                    if (backSec != null) {
+                        place(inv, holder, reserved, backSec, MenuAction.of(MenuAction.Type.BACK), 48);
+                    } else {
+                        int defaultBackSlot = rows * 9 - 6; // z.B. Slot 48 bei 6 Reihen
+                        if (defaultBackSlot >= 0 && defaultBackSlot < inv.getSize() && !reserved.contains(defaultBackSlot)) {
+                            ItemStack backItem = buildItem("ARROW", "<yellow>Zurück</yellow>", List.of(), resolvers(), false);
+                            inv.setItem(defaultBackSlot, backItem);
+                            reserved.add(defaultBackSlot);
+                            holder.setAction(defaultBackSlot, MenuAction.of(MenuAction.Type.BACK));
+                        }
+                    }
+                }
+
                 place(inv, holder, reserved, items.getConfigurationSection("close"), MenuAction.of(MenuAction.Type.CLOSE), 49);
             }
         }
@@ -70,13 +97,28 @@ public class CustomNameGUI {
     //  FARB-AUSWAHL (Selector)
     // ==================================================================
     public void openColorMenu() {
+        openColorMenu(false);
+    }
+
+    /**
+     * Öffnet das Farb-Auswahl-Menü.
+     *
+     * @param directExternalBack {@code true}, wenn der Zurück-Button direkt den
+     *                           {@code backCallback} (z.B. {@code /settings}) aufrufen soll
+     *                           statt ins CustomName-Hauptmenü zu wechseln.
+     */
+    public void openColorMenu(boolean directExternalBack) {
         ConfigurationSection menu = section("color-menu");
         int rows = clampRows(menu == null ? 6 : menu.getInt("rows", 6));
         Component title = Text.parse(menu == null
                 ? "<gray>Farben"
                 : menu.getString("title", "<gray>Farben"), resolvers());
 
-        CustomNameHolder holder = new CustomNameHolder(CustomNameHolder.MenuType.COLORS);
+        Consumer<Player> colorBack = directExternalBack
+                ? backCallback
+                : p -> new CustomNameGUI(plugin, p, backCallback).open();
+
+        CustomNameHolder holder = new CustomNameHolder(CustomNameHolder.MenuType.COLORS, colorBack, backCallback);
         Inventory inv = Bukkit.createInventory(holder, rows * 9, title);
         holder.bind(inv);
 
@@ -89,24 +131,18 @@ public class CustomNameGUI {
             place(inv, holder, reserved, menu.getConfigurationSection("close-button"), MenuAction.of(MenuAction.Type.CLOSE), 50);
 
             // Farben: beliebig viele, einfach in der config.yml ergänzen
-            List<Map<?, ?>> colors = menu.getMapList("colors");
+            List<ColorPreset> presets = loadColorPresets(plugin);
             int auto = 0;
             int[] layout = autoSlots(rows);
 
-            for (Map<?, ?> raw : colors) {
-                String name = string(raw.get("name"), "<white>Farbe");
-                String format = string(raw.get("format"), "<white><player>");
-                String materialName = string(raw.get("material"), "WHITE_DYE");
-                String permission = string(raw.get("permission"), "");
-                Object slotObj = raw.get("slot");
-
-                if (!permission.isEmpty() && !player.hasPermission(permission)) {
+            for (ColorPreset preset : presets) {
+                if (!preset.permission().isEmpty() && !player.hasPermission(preset.permission())) {
                     continue;
                 }
 
                 int slot;
-                if (slotObj instanceof Number number) {
-                    slot = number.intValue();
+                if (preset.slot() != null) {
+                    slot = preset.slot();
                 } else {
                     while (auto < layout.length && reserved.contains(layout[auto])) {
                         auto++;
@@ -120,17 +156,17 @@ public class CustomNameGUI {
                 }
 
                 if (slot < 0 || slot >= inv.getSize()) {
-                    plugin.getLogger().warning("Farbe '" + Text.plain(name) + "' hat einen ungültigen Slot: " + slot);
+                    plugin.getLogger().warning("Farbe '" + Text.plain(preset.name()) + "' hat einen ungültigen Slot: " + slot);
                     continue;
                 }
 
-                String resolvedFormat = applyPlayer(format);
+                String resolvedFormat = preset.resolveFormat(player.getName());
                 Component preview;
                 try {
                     preview = Text.parse(resolvedFormat);
                 } catch (Exception e) {
                     plugin.getLogger().warning("Ungültiges MiniMessage Format bei Farbe '"
-                            + Text.plain(name) + "': " + format);
+                            + Text.plain(preset.name()) + "': " + preset.format());
                     continue;
                 }
                 TagResolver[] colorResolvers = new TagResolver[]{
@@ -139,11 +175,11 @@ public class CustomNameGUI {
                 };
 
                 ItemStack item = buildItem(
-                        materialName,
-                        name,
-                        stringList(raw.get("lore")),
+                        preset.material(),
+                        preset.name(),
+                        preset.lore(),
                         colorResolvers,
-                        toBoolean(raw.get("glow"))
+                        preset.glow()
                 );
                 inv.setItem(slot, item);
                 reserved.add(slot);
@@ -152,6 +188,31 @@ public class CustomNameGUI {
         }
 
         player.openInventory(inv);
+    }
+
+    /**
+     * Liest alle konfigurierten {@link ColorPreset}s aus {@code color-menu.colors}.
+     */
+    public static List<ColorPreset> loadColorPresets(CustomNamePlugin plugin) {
+        ConfigurationSection menu = plugin.getConfig().getConfigurationSection("color-menu");
+        if (menu == null) {
+            return List.of();
+        }
+        List<Map<?, ?>> colors = menu.getMapList("colors");
+        List<ColorPreset> result = new ArrayList<>(colors.size());
+        for (Map<?, ?> raw : colors) {
+            String name = string(raw.get("name"), "<white>Farbe");
+            String format = string(raw.get("format"), "<white><player>");
+            String materialName = string(raw.get("material"), "WHITE_DYE");
+            String permission = string(raw.get("permission"), "");
+            Object slotObj = raw.get("slot");
+            Integer slot = (slotObj instanceof Number number) ? number.intValue() : null;
+            List<String> lore = stringList(raw.get("lore"));
+            boolean glow = toBoolean(raw.get("glow"));
+
+            result.add(new ColorPreset(name, materialName, format, slot, permission, lore, glow));
+        }
+        return List.copyOf(result);
     }
 
     // ==================================================================
@@ -288,14 +349,6 @@ public class CustomNameGUI {
         int[] result = new int[count];
         System.arraycopy(tmp, 0, result, 0, count);
         return result;
-    }
-
-    private String applyPlayer(String format) {
-        if (format == null) {
-            return "";
-        }
-        return format.replace("%player%", player.getName())
-                .replace("<player>", player.getName());
     }
 
     private static String string(Object value, String def) {
