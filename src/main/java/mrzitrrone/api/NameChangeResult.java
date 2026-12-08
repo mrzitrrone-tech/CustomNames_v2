@@ -21,6 +21,10 @@ public record NameChangeResult(
         NO_PERMISSION,
         /** Ungültiges MiniMessage-Format oder leerer Text. */
         INVALID_FORMAT,
+        /** Bei /customname wurde versucht, den Klartext-Namen zu ändern (statt /nick zu nutzen). */
+        NAME_MISMATCH,
+        /** Bei /nick wurden unerlaubte Farbcodes / MiniMessage-Tags verwendet. */
+        COLORS_NOT_ALLOWED,
         /** Der Text überschreitet die konfigurierte Maximallänge. */
         TOO_LONG,
         /** Der Text enthält ein gesperrtes Wort aus der Config. */

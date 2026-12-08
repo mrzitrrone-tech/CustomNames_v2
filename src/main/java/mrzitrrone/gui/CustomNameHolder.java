@@ -19,7 +19,8 @@ public class CustomNameHolder implements InventoryHolder {
 
     public enum MenuType {
         MAIN,
-        COLORS
+        COLORS,
+        GRADIENT
     }
 
     private final MenuType menuType;

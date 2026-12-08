@@ -45,6 +45,28 @@ public class CustomNameAPIImpl implements CustomNameAPI {
     }
 
     @Override
+    public @Nullable String getNickname(@NotNull UUID uuid) {
+        return plugin.getNameManager().getNickname(uuid);
+    }
+
+    @Override
+    public @NotNull NameChangeResult editPlayerNick(@NotNull Player player,
+                                                    @NotNull String plainNickname,
+                                                    boolean checkPermissions) {
+        return plugin.getNameManager().validateAndSetNickname(player, plainNickname, checkPermissions);
+    }
+
+    @Override
+    public boolean setNickname(@NotNull UUID uuid, @Nullable String plainNickname) {
+        return plugin.getNameManager().setNickname(uuid, plainNickname);
+    }
+
+    @Override
+    public boolean resetNickname(@NotNull UUID uuid) {
+        return plugin.getNameManager().removeNickname(uuid);
+    }
+
+    @Override
     public @NotNull Component getDisplayNameComponent(@NotNull Player player) {
         return plugin.getNameManager().buildDisplayName(player);
     }
@@ -153,6 +175,18 @@ public class CustomNameAPIImpl implements CustomNameAPI {
     public void openColorSelector(@NotNull Player player, @Nullable Consumer<Player> onBackCallback) {
         SchedulerUtil.runForPlayer(plugin, player,
                 () -> new CustomNameGUI(plugin, player, onBackCallback).openColorMenu(onBackCallback != null));
+    }
+
+    @Override
+    public void openGradientCreator(@NotNull Player player, @Nullable Consumer<Player> onBackCallback) {
+        SchedulerUtil.runForPlayer(plugin, player,
+                () -> new CustomNameGUI(plugin, player, onBackCallback).openGradientMenu(onBackCallback != null));
+    }
+
+    @Override
+    public void promptNickInput(@NotNull Player player, @Nullable Consumer<NameChangeResult> onComplete) {
+        SchedulerUtil.runForPlayer(plugin, player,
+                () -> plugin.getGuiListener().startNickInput(player, onComplete));
     }
 
     @Override

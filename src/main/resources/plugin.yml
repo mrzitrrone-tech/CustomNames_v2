@@ -4,31 +4,38 @@ main: mrzitrrone.CustomNamePlugin
 api-version: '1.21'
 folia-supported: true
 author: MrZitrrone
-description: Custom Names & Prefixe mit vollem MiniMessage Support
+description: Custom Names, Gradient Creator, Nick & Prefixe mit vollem MiniMessage Support
 softdepend: [PlaceholderAPI]
 
 commands:
   customname:
-    description: Ändere deinen angezeigten Namen
-    usage: /customname [MiniMessage Format] | /customname reset | /customname set <Spieler> <Name>
-    aliases: [cn, nickname]
+    description: Ändere deine Namensfarbe / deinen Gradient (GUI oder MiniMessage)
+    usage: /customname [MiniMessage] | /customname reset
+    aliases: [cn]
   prefix:
-    description: Setze dein Prefix (MiniMessage)
-    usage: /prefix <MiniMessage> | /prefix reset | /prefix set <Spieler> <Prefix>
+    description: Setze dein Prefix per Befehl (MiniMessage)
+    usage: /prefix <MiniMessage> | /prefix reset
     aliases: [cnprefix, tag]
+  nick:
+    description: Ändere deinen Nicknamen (ohne Farbcodes – übernimmt deine CustomName-Farbe!)
+    usage: /nick <Name> | /nick reset
+    aliases: [nickname, unnick]
 
 permissions:
   customname.use:
-    description: Erlaubt das Ändern der eigenen Namensfarbe
+    description: Erlaubt das Ändern der eigenen Namensfarbe (/customname)
     default: false
   customname.nick:
-    description: Erlaubt das Ändern des kompletten Namens (Nick)
+    description: Erlaubt das Nutzen von /nick (reiner Name, übernimmt CustomName-Farben)
     default: false
+  customname.nick.others:
+    description: Erlaubt das Setzen von Nicknames anderer Spieler
+    default: op
   customname.others:
     description: Erlaubt das Ändern von CustomNames anderer Spieler
     default: op
   customname.prefix.use:
-    description: Erlaubt das Setzen eines eigenen Prefixes
+    description: Erlaubt das Setzen eines eigenen Prefixes (/prefix)
     default: false
   customname.prefix.others:
     description: Erlaubt das Setzen von Prefixen anderer Spieler
@@ -40,5 +47,5 @@ permissions:
     description: Admin Berechtigung
     default: op
   customname.bypass.prefix:
-    description: Umgeht das Nick-Prefix
+    description: Umgeht das Nick-Prefix (~)
     default: false

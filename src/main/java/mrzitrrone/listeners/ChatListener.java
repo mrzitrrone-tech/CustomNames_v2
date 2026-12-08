@@ -51,36 +51,58 @@ public class ChatListener implements Listener {
         // Chat ist async – Ausführung Folia-sicher im Kontext des Spielers
         SchedulerUtil.runForPlayer(plugin, player, () -> {
             NameChangeResult result;
-            if (pending.type() == GUIListener.InputType.PREFIX) {
-                if (message.equalsIgnoreCase("reset") || message.equalsIgnoreCase("remove")) {
-                    if (plugin.getPrefixManager().removePrefix(player.getUniqueId())) {
-                        Component msg = plugin.getConfigManager().msg("prefix-reset");
-                        player.sendMessage(msg);
-                        result = NameChangeResult.success(null, Component.empty(), msg);
+            switch (pending.type()) {
+                case PREFIX -> {
+                    if (message.equalsIgnoreCase("reset") || message.equalsIgnoreCase("remove")) {
+                        if (plugin.getPrefixManager().removePrefix(player.getUniqueId())) {
+                            Component msg = plugin.getConfigManager().msg("prefix-reset");
+                            player.sendMessage(msg);
+                            result = NameChangeResult.success(null, Component.empty(), msg);
+                        } else {
+                            Component msg = plugin.getConfigManager().msg("chat-cancelled");
+                            result = NameChangeResult.failure(NameChangeResult.Status.CANCELLED, msg);
+                        }
                     } else {
-                        Component msg = plugin.getConfigManager().msg("chat-cancelled");
-                        result = NameChangeResult.failure(NameChangeResult.Status.CANCELLED, msg);
-                    }
-                } else {
-                    result = plugin.getPrefixManager().validateAndSetPrefix(player, message, true);
-                    if (result.message() != null) {
-                        player.sendMessage(result.message());
+                        result = plugin.getPrefixManager().validateAndSetPrefix(player, message, true);
+                        if (result.message() != null) {
+                            player.sendMessage(result.message());
+                        }
                     }
                 }
-            } else {
-                if (message.equalsIgnoreCase("reset")) {
-                    if (plugin.getNameManager().removeCustomName(player)) {
-                        Component msg = plugin.getConfigManager().msg("name-reset");
-                        player.sendMessage(msg);
-                        result = NameChangeResult.success(null, Component.text(player.getName()), msg);
+                case NICK -> {
+                    if (message.equalsIgnoreCase("reset") || message.equalsIgnoreCase("unnick")) {
+                        if (plugin.getNameManager().removeNickname(player)) {
+                            Component msg = plugin.getConfigManager().msg("nick-reset");
+                            player.sendMessage(msg);
+                            result = NameChangeResult.success(null,
+                                    plugin.getNameManager().getNameOnlyComponent(player), msg);
+                        } else {
+                            Component msg = plugin.getConfigManager().msg("chat-cancelled");
+                            result = NameChangeResult.failure(NameChangeResult.Status.CANCELLED, msg);
+                        }
                     } else {
-                        Component msg = plugin.getConfigManager().msg("chat-cancelled");
-                        result = NameChangeResult.failure(NameChangeResult.Status.CANCELLED, msg);
+                        result = plugin.getNameManager().validateAndSetNickname(player, message, true);
+                        if (result.message() != null) {
+                            player.sendMessage(result.message());
+                        }
                     }
-                } else {
-                    result = plugin.getNameManager().validateAndSetName(player, message, true);
-                    if (result.message() != null) {
-                        player.sendMessage(result.message());
+                }
+                default -> {
+                    if (message.equalsIgnoreCase("reset")) {
+                        if (plugin.getNameManager().removeCustomName(player)) {
+                            Component msg = plugin.getConfigManager().msg("name-reset");
+                            player.sendMessage(msg);
+                            result = NameChangeResult.success(null,
+                                    plugin.getNameManager().getNameOnlyComponent(player), msg);
+                        } else {
+                            Component msg = plugin.getConfigManager().msg("chat-cancelled");
+                            result = NameChangeResult.failure(NameChangeResult.Status.CANCELLED, msg);
+                        }
+                    } else {
+                        result = plugin.getNameManager().validateAndSetName(player, message, true);
+                        if (result.message() != null) {
+                            player.sendMessage(result.message());
+                        }
                     }
                 }
             }

@@ -71,9 +71,33 @@ public interface CustomNameAPI {
     boolean hasCustomName(@NotNull UUID uuid);
 
     /**
-     * Prüft, ob der gesetzte Name ein Nickname ist (abweichender Klartext-Name).
+     * Prüft, ob der Spieler einen Nickname über {@code /nick} gesetzt hat.
      */
     boolean isNicked(@NotNull UUID uuid);
+
+    /**
+     * Gibt den aktuellen Klartext-Nickname ({@code /nick}) eines Spielers zurück,
+     * oder {@code null}, falls kein Nickname gesetzt ist.
+     */
+    @Nullable String getNickname(@NotNull UUID uuid);
+
+    /**
+     * Validiert und setzt den reinen Klartext-Nickname eines Spielers (wie {@code /nick <Name>}:
+     * keine Farbcodes erlaubt, übernimmt automatisch die Farbe aus {@code /customname}).
+     */
+    @NotNull NameChangeResult editPlayerNick(@NotNull Player player,
+                                             @NotNull String plainNickname,
+                                             boolean checkPermissions);
+
+    /**
+     * Setzt den Klartext-Nickname einer UUID direkt (oder entfernt ihn bei {@code null}/leer).
+     */
+    boolean setNickname(@NotNull UUID uuid, @Nullable String plainNickname);
+
+    /**
+     * Entfernt den aktiven Nickname einer UUID (Farbe aus {@code /customname} bleibt erhalten!).
+     */
+    boolean resetNickname(@NotNull UUID uuid);
 
     /**
      * Baut den kompletten Anzeigenamen (Prefix + optionales Nick-Prefix + Name)
@@ -212,6 +236,17 @@ public interface CustomNameAPI {
      * (z.B. zurück ins {@code /settings}-GUI statt ins CustomName-Hauptmenü).
      */
     void openColorSelector(@NotNull Player player, @Nullable Consumer<Player> onBackCallback);
+
+    /**
+     * Öffnet direkt das 4-Reihen Gradient-/Hex-Farb-Menü (mit den 2 Oak Signs)
+     * und einem optionalen Zurück-Callback.
+     */
+    void openGradientCreator(@NotNull Player player, @Nullable Consumer<Player> onBackCallback);
+
+    /**
+     * Startet die interaktive Chat-Eingabe zum Ändern des eigenen Nicknames ({@code /nick}).
+     */
+    void promptNickInput(@NotNull Player player, @Nullable Consumer<NameChangeResult> onComplete);
 
     /**
      * Startet die interaktive Chat-Eingabe zum Ändern des eigenen Namens

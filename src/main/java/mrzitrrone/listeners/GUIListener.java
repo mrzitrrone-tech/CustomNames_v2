@@ -4,8 +4,10 @@ import mrzitrrone.CustomNamePlugin;
 import mrzitrrone.api.NameChangeResult;
 import mrzitrrone.gui.CustomNameGUI;
 import mrzitrrone.gui.CustomNameHolder;
+import mrzitrrone.gui.HexDialogHelper;
 import mrzitrrone.gui.MenuAction;
 import mrzitrrone.manager.ConfigManager;
+import mrzitrrone.util.ColorInputUtil;
 import mrzitrrone.util.SchedulerUtil;
 import mrzitrrone.util.Text;
 import org.bukkit.entity.Player;
@@ -23,10 +25,11 @@ import java.util.function.Consumer;
 
 public class GUIListener implements Listener {
 
-    /** Art der erwarteten Chat-Eingabe. */
+    /** Art der erwarteten Chat-Eingabe (z.B. für API-Aufrufe). */
     public enum InputType {
         NAME,
-        PREFIX
+        PREFIX,
+        NICK
     }
 
     /** Aktive Eingabe-Session eines Spielers inkl. optionalem API-Callback. */
@@ -67,9 +70,28 @@ public class GUIListener implements Listener {
         Consumer<Player> externalReturn = holder.getExternalReturnCallback();
 
         switch (action.type()) {
-            case OPEN_COLORS -> new CustomNameGUI(plugin, player, externalReturn).openColorMenu();
+            case OPEN_COLORS -> {
+                ColorInputUtil.playClickSound(player);
+                new CustomNameGUI(plugin, player, externalReturn).openColorMenu();
+            }
+
+            case OPEN_GRADIENT -> {
+                ColorInputUtil.playClickSound(player);
+                new CustomNameGUI(plugin, player, externalReturn).openGradientMenu();
+            }
+
+            case PICK_HEX_COLOR_1 -> {
+                ColorInputUtil.playClickSound(player);
+                openHexColorInput(player, 1, externalReturn);
+            }
+
+            case PICK_HEX_COLOR_2 -> {
+                ColorInputUtil.playClickSound(player);
+                openHexColorInput(player, 2, externalReturn);
+            }
 
             case BACK -> {
+                ColorInputUtil.playClickSound(player);
                 if (backCallback != null) {
                     backCallback.accept(player);
                 } else {
@@ -78,6 +100,7 @@ public class GUIListener implements Listener {
             }
 
             case CLOSE -> {
+                ColorInputUtil.playClickSound(player);
                 player.closeInventory();
                 if (config.hasMessage("gui-closed")) {
                     player.sendMessage(config.msg("gui-closed"));
@@ -85,16 +108,19 @@ public class GUIListener implements Listener {
             }
 
             case INPUT_NAME -> {
+                ColorInputUtil.playClickSound(player);
                 Consumer<NameChangeResult> onComplete = createInputFollowUp(player, externalReturn);
                 startNameInput(player, onComplete);
             }
 
             case INPUT_PREFIX -> {
+                ColorInputUtil.playClickSound(player);
                 Consumer<NameChangeResult> onComplete = createInputFollowUp(player, externalReturn);
                 startPrefixInput(player, onComplete);
             }
 
             case RESET_NAME -> {
+                ColorInputUtil.playClickSound(player);
                 if (plugin.getNameManager().removeCustomName(player)) {
                     player.sendMessage(config.msg("name-reset"));
                 }
@@ -102,6 +128,7 @@ public class GUIListener implements Listener {
             }
 
             case RESET_PREFIX -> {
+                ColorInputUtil.playClickSound(player);
                 if (plugin.getPrefixManager().removePrefix(player.getUniqueId())) {
                     player.sendMessage(config.msg("prefix-reset"));
                 }
@@ -109,20 +136,35 @@ public class GUIListener implements Listener {
             }
 
             case SELECT_COLOR -> {
-                String format = action.value();
-                if (format == null || !Text.isValid(format)) {
+                String formatTemplate = action.value();
+                if (formatTemplate == null || !Text.isValid(formatTemplate)) {
+                    ColorInputUtil.playVillagerNo(player);
                     player.sendMessage(config.msg("invalid-format"));
                     return;
                 }
-                if (plugin.getNameManager().setCustomName(player, format, false)) {
+                ColorInputUtil.playClickSound(player);
+                if (plugin.getNameManager().setCustomName(player, formatTemplate,
+                        plugin.getNameManager().isNicked(player.getUniqueId()))) {
                     player.sendMessage(config.msg("name-changed",
-                            Text.placeholder("name", Text.parse(format))));
+                            Text.placeholder("name", plugin.getNameManager().getNameOnlyComponent(player))));
                 }
                 reopenOrClose(player, holder);
             }
 
             default -> {
             }
+        }
+    }
+
+    /**
+     * Öffnet je nach Server-/Client-Version (1.21.6+) entweder den nativen Dialog
+     * oder das Anvil-GUI (Paper + NameTag + Lime/Red Glass Pane).
+     */
+    public void openHexColorInput(Player player, int colorIndex, @Nullable Consumer<Player> externalReturn) {
+        if (ColorInputUtil.supportsDialog(player)) {
+            HexDialogHelper.openHexDialog(plugin, player, colorIndex, externalReturn);
+        } else {
+            plugin.getAnvilInputListener().openHexAnvil(player, colorIndex, externalReturn);
         }
     }
 
@@ -152,7 +194,8 @@ public class GUIListener implements Listener {
         player.closeInventory();
         awaitingInput.put(player.getUniqueId(), new PendingInput(InputType.NAME, callback));
         player.sendMessage(config.msg("enter-minimessage"));
-        player.sendMessage(config.msgRaw("enter-minimessage-example"));
+        player.sendMessage(config.msgRaw("enter-minimessage-example",
+                Text.placeholder("player", player.getName())));
         player.sendMessage(config.msgRaw("input-cancel-hint"));
     }
 
@@ -181,6 +224,23 @@ public class GUIListener implements Listener {
         awaitingInput.put(player.getUniqueId(), new PendingInput(InputType.PREFIX, callback));
         player.sendMessage(config.msg("enter-prefix"));
         player.sendMessage(config.msgRaw("enter-prefix-example"));
+        player.sendMessage(config.msgRaw("input-cancel-hint"));
+    }
+
+    /** Startet die Chat-Eingabe für den Nickname (über API nutzbar). */
+    public void startNickInput(Player player, @Nullable Consumer<NameChangeResult> callback) {
+        if (!player.hasPermission("customname.nick") && !player.hasPermission("customname.admin")) {
+            NameChangeResult res = NameChangeResult.failure(
+                    NameChangeResult.Status.NO_PERMISSION, config.msg("no-permission-nick"));
+            player.sendMessage(res.message());
+            if (callback != null) {
+                callback.accept(res);
+            }
+            return;
+        }
+        player.closeInventory();
+        awaitingInput.put(player.getUniqueId(), new PendingInput(InputType.NICK, callback));
+        player.sendMessage(config.msg("enter-nick"));
         player.sendMessage(config.msgRaw("input-cancel-hint"));
     }
 

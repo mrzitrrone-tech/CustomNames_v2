@@ -20,9 +20,10 @@ public class JoinListener implements Listener {
         Player player = event.getPlayer();
 
         boolean hasName = plugin.getNameManager().hasCustomName(player.getUniqueId());
+        boolean hasNick = plugin.getNameManager().isNicked(player.getUniqueId());
         boolean hasPrefix = plugin.getPrefixManager().hasPrefix(player.getUniqueId());
 
-        if (!hasName && !hasPrefix) {
+        if (!hasName && !hasNick && !hasPrefix) {
             return;
         }
 

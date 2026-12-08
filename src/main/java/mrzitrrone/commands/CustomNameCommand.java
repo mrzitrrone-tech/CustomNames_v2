@@ -5,6 +5,7 @@ import mrzitrrone.api.NameChangeResult;
 import mrzitrrone.gui.CustomNameGUI;
 import mrzitrrone.manager.ConfigManager;
 import mrzitrrone.manager.NameManager;
+import mrzitrrone.util.ColorInputUtil;
 import mrzitrrone.util.Text;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
@@ -16,11 +17,16 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 
+/**
+ * /customname [MiniMessageFormat]
+ *
+ * <p>Beispiel: {@code /customname <gradient:#EE2466:#CFB1B9>MrZitrrone</gradient>}</p>
+ * <p>Wichtig: Kein Tab-Complete und kein Nick-System (für Nicks gibt es {@code /nick})!</p>
+ */
 public class CustomNameCommand implements CommandExecutor, TabCompleter {
 
     private final CustomNamePlugin plugin;
@@ -53,7 +59,7 @@ public class CustomNameCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        // ===== /customname set <spieler> <name...> =====
+        // ===== /customname set <spieler> <format...> =====
         if (args.length >= 3 && args[0].equalsIgnoreCase("set")) {
             if (!sender.hasPermission("customname.others") && !sender.hasPermission("customname.admin")) {
                 sender.sendMessage(config().msg("no-permission"));
@@ -70,11 +76,11 @@ public class CustomNameCommand implements CommandExecutor, TabCompleter {
                 return true;
             }
             String targetName = target.getName() == null ? args[1] : target.getName();
-            boolean isNick = nameManager().isNickname(targetName, raw);
-            if (nameManager().setCustomName(target.getUniqueId(), Text.toMiniMessage(raw), isNick)) {
+            String template = Text.toPlayerTemplate(Text.toMiniMessage(raw), targetName);
+            if (nameManager().setCustomName(target.getUniqueId(), template, nameManager().isNicked(target.getUniqueId()))) {
                 sender.sendMessage(config().msg("name-changed-other",
                         Text.placeholder("player", targetName),
-                        Text.placeholder("name", Text.parse(raw))));
+                        Text.placeholder("name", Text.parse(Text.applyPlayerName(template, targetName)))));
             }
             return true;
         }
@@ -104,29 +110,29 @@ public class CustomNameCommand implements CommandExecutor, TabCompleter {
         }
 
         if (!player.hasPermission("customname.use") && !player.hasPermission("customname.admin")) {
+            ColorInputUtil.playVillagerNo(player);
             player.sendMessage(config().msg("no-permission"));
             return true;
         }
 
-        if (args.length == 0) {
+        // /customname -> öffnet das 3-Row Haupt-GUI
+        if (args.length == 0 || (args.length == 1 && (args[0].equalsIgnoreCase("gui") || args[0].equalsIgnoreCase("menu")))) {
             new CustomNameGUI(plugin, player).open();
             return true;
         }
 
-        if (args[0].equalsIgnoreCase("reset")) {
+        if (args.length == 1 && args[0].equalsIgnoreCase("reset")) {
             if (nameManager().removeCustomName(player)) {
                 player.sendMessage(config().msg("name-reset"));
             }
             return true;
         }
 
-        if (args[0].equalsIgnoreCase("gui") || args[0].equalsIgnoreCase("menu")) {
-            new CustomNameGUI(plugin, player).open();
-            return true;
-        }
-
         String fullMessage = String.join(" ", args);
         NameChangeResult result = nameManager().validateAndSetName(player, fullMessage, true);
+        if (!result.isSuccess()) {
+            ColorInputUtil.playVillagerNo(player);
+        }
         if (result.message() != null) {
             player.sendMessage(result.message());
         }
@@ -145,42 +151,7 @@ public class CustomNameCommand implements CommandExecutor, TabCompleter {
     @Override
     public @Nullable List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command,
                                                 @NotNull String alias, @NotNull String[] args) {
-        List<String> completions = new ArrayList<>();
-
-        if (args.length == 1) {
-            completions.add("reset");
-            completions.add("gui");
-            if (sender.hasPermission("customname.others") || sender.hasPermission("customname.admin")) {
-                completions.add("set");
-            }
-            if (sender.hasPermission("customname.admin")) {
-                completions.add("reload");
-            }
-            if (sender instanceof Player player) {
-                completions.add("<gradient:#7688FF:#9584FF>" + player.getName() + "</gradient>");
-                completions.add("<rainbow>" + player.getName() + "</rainbow>");
-            }
-
-            return filter(completions, args[0]);
-        }
-
-        if (args.length == 2 && (args[0].equalsIgnoreCase("set") || args[0].equalsIgnoreCase("reset"))
-                && (sender.hasPermission("customname.others") || sender.hasPermission("customname.admin"))) {
-            Bukkit.getOnlinePlayers().forEach(p -> completions.add(p.getName()));
-            return filter(completions, args[1]);
-        }
-
-        return completions;
-    }
-
-    private List<String> filter(List<String> input, String start) {
-        String lower = start.toLowerCase(Locale.ROOT);
-        List<String> filtered = new ArrayList<>();
-        for (String s : input) {
-            if (s.toLowerCase(Locale.ROOT).startsWith(lower)) {
-                filtered.add(s);
-            }
-        }
-        return filtered;
+        // Absichtlich KEIN Tab-Complete! (verhindert auch Bukkits Standard-Spielerlisten-Vorschläge)
+        return Collections.emptyList();
     }
 }
