@@ -100,6 +100,7 @@ public class AnvilInputListener implements Listener {
         sessions.put(player.getUniqueId(), new AnvilSession(colorIndex, externalReturnCallback));
         player.openInventory(view);
         view.setRepairCost(0);
+        player.updateInventory();
     }
 
     @EventHandler
@@ -124,6 +125,7 @@ public class AnvilInputListener implements Listener {
                     && player.getOpenInventory() instanceof AnvilView openAnvil) {
                 openAnvil.getTopInventory().setResult(glass);
                 openAnvil.setRepairCost(0);
+                player.updateInventory();
             }
         });
     }
@@ -223,7 +225,8 @@ public class AnvilInputListener implements Listener {
         ItemStack stack = new ItemStack(material);
         ItemMeta meta = stack.getItemMeta();
         if (meta != null) {
-            meta.displayName(Component.text(plainDisplayName));
+            meta.displayName(Component.text(plainDisplayName)
+                    .decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
             if (lore != null && !lore.isEmpty()) {
                 meta.lore(Text.parseItemLore(lore));
             } else {
