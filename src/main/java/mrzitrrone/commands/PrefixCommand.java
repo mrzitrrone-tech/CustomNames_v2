@@ -1,9 +1,10 @@
 package mrzitrrone.commands;
 
 import mrzitrrone.CustomNamePlugin;
-import mrzitrrone.gui.CustomNameGUI;
+import mrzitrrone.api.NameChangeResult;
 import mrzitrrone.manager.ConfigManager;
 import mrzitrrone.manager.PrefixManager;
+import mrzitrrone.util.ColorInputUtil;
 import mrzitrrone.util.Text;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
@@ -15,20 +16,17 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * /prefix &lt;MiniMessage&gt;
  *
- * Beispiel:
- * /prefix &lt;b&gt;&lt;gradient:#7688FF:#9584FF&gt;&lt;shadow:#183931:1&gt;Gooner&lt;/shadow&gt;&lt;/gradient&gt;&lt;/b&gt;
+ * <p>Ähnliches Prinzip wie {@code /customname <MiniMessage>}, jedoch komplett
+ * eigenständig per Befehl (nicht im {@code /customname}-GUI) und ohne Tab-Complete.</p>
  */
 public class PrefixCommand implements CommandExecutor, TabCompleter {
-
-    private static final String EXAMPLE =
-            "<b><gradient:#7688FF:#9584FF><shadow:#183931:1>Gooner</shadow></gradient></b>";
 
     private final CustomNamePlugin plugin;
 
@@ -77,8 +75,8 @@ public class PrefixCommand implements CommandExecutor, TabCompleter {
                 sender.sendMessage(config().msg("player-not-found", Text.placeholder("player", args[1])));
                 return true;
             }
-            String raw = String.join(" ", java.util.Arrays.copyOfRange(args, 2, args.length));
-            mrzitrrone.api.NameChangeResult res = prefixManager().validateAndSetPrefixForUuid(target.getUniqueId(), raw);
+            String raw = String.join(" ", Arrays.copyOfRange(args, 2, args.length));
+            NameChangeResult res = prefixManager().validateAndSetPrefixForUuid(target.getUniqueId(), raw);
             if (!res.isSuccess()) {
                 if (res.message() != null) {
                     sender.sendMessage(res.message());
@@ -127,30 +125,24 @@ public class PrefixCommand implements CommandExecutor, TabCompleter {
         }
 
         if (!player.hasPermission("customname.prefix.use") && !player.hasPermission("customname.admin")) {
+            ColorInputUtil.playVillagerNo(player);
             player.sendMessage(config().msg("no-permission-prefix"));
             return true;
         }
 
-        // ===== /prefix (ohne Argumente) =====
+        // ===== /prefix (ohne Argumente -> zeigt Hilfe, da /prefix nicht mehr im GUI ist) =====
         if (args.length == 0) {
-            if (plugin.getConfig().getBoolean("prefix.open-gui-without-args", true)) {
-                new CustomNameGUI(plugin, player).open();
-            } else {
-                player.sendMessage(config().msg("prefix-usage"));
-                player.sendMessage(config().msgRaw("enter-prefix-example"));
-            }
-            return true;
-        }
-
-        // ===== /prefix gui =====
-        if (args.length == 1 && (args[0].equalsIgnoreCase("gui") || args[0].equalsIgnoreCase("menu"))) {
-            new CustomNameGUI(plugin, player).open();
+            player.sendMessage(config().msg("prefix-usage"));
+            player.sendMessage(config().msgRaw("enter-prefix-example"));
             return true;
         }
 
         // ===== /prefix <MiniMessage> =====
         String raw = String.join(" ", args);
-        mrzitrrone.api.NameChangeResult res = prefixManager().validateAndSetPrefix(player, raw, true);
+        NameChangeResult res = prefixManager().validateAndSetPrefix(player, raw, true);
+        if (!res.isSuccess()) {
+            ColorInputUtil.playVillagerNo(player);
+        }
         if (res.message() != null) {
             player.sendMessage(res.message());
         }
@@ -169,43 +161,7 @@ public class PrefixCommand implements CommandExecutor, TabCompleter {
     @Override
     public @Nullable List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command,
                                                 @NotNull String alias, @NotNull String[] args) {
-        List<String> completions = new ArrayList<>();
-
-        if (args.length == 1) {
-            completions.add("reset");
-            completions.add("gui");
-            completions.add(EXAMPLE);
-            completions.add("<gradient:#FF0000:#FFAA00>VIP</gradient>");
-            if (sender.hasPermission("customname.prefix.others") || sender.hasPermission("customname.admin")) {
-                completions.add("set");
-            }
-            if (sender.hasPermission("customname.admin")) {
-                completions.add("reload");
-            }
-            return filter(completions, args[0]);
-        }
-
-        if (args.length == 2 && (args[0].equalsIgnoreCase("set") || args[0].equalsIgnoreCase("reset"))
-                && (sender.hasPermission("customname.prefix.others") || sender.hasPermission("customname.admin"))) {
-            Bukkit.getOnlinePlayers().forEach(p -> completions.add(p.getName()));
-            return filter(completions, args[1]);
-        }
-
-        if (args.length == 3 && args[0].equalsIgnoreCase("set")) {
-            completions.add(EXAMPLE);
-        }
-
-        return completions;
-    }
-
-    private List<String> filter(List<String> input, String start) {
-        String lower = start.toLowerCase(Locale.ROOT);
-        List<String> result = new ArrayList<>();
-        for (String s : input) {
-            if (s.toLowerCase(Locale.ROOT).startsWith(lower)) {
-                result.add(s);
-            }
-        }
-        return result;
+        // Absichtlich KEIN Tab-Complete!
+        return Collections.emptyList();
     }
 }

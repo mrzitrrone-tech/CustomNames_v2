@@ -42,8 +42,11 @@ public class CustomNamePlaceholder extends PlaceholderExpansion {
         }
 
         if (identifier.equals("raw")) {
-            String customName = plugin.getNameManager().getCustomName(player.getUniqueId());
-            return customName != null ? customName : player.getName();
+            return plugin.getNameManager().getResolvedCustomName(player);
+        }
+
+        if (identifier.equals("nick")) {
+            return plugin.getNameManager().getVisiblePlainName(player);
         }
 
         if (identifier.equals("nameonly")) {

@@ -2,14 +2,14 @@
 #  CustomName – Konfiguration
 #  Alle Texte unterstützen volles MiniMessage
 #  (Farben, <gradient>, <rainbow>, <shadow>, <b>, <hover>, ...)
-#  Alte "&"-Farbcodes funktionieren weiterhin.
 #
 #  Platzhalter in GUI-Texten:
-#    <player>      = echter Spielername
-#    <name>        = aktueller CustomName (formatiert)
-#    <prefix>      = aktuelles Prefix (formatiert)
-#    <raw_name>    = CustomName als MiniMessage-Text
-#    <raw_prefix>  = Prefix als MiniMessage-Text
+#    <player>      = sichtbarer Name (Nick oder echter Name)
+#    <real_player> = echter Minecraft-Name
+#    <name>        = aktueller Name (formatiert)
+#    <raw_name>    = Name als MiniMessage-Text
+#    <color_1>     = 1. Gradient-Farbe (formatiert)
+#    <color_2>     = 2. Gradient-Farbe (formatiert)
 #    <preview>     = komplette Vorschau (Prefix + Name)
 # ==========================================================
 
@@ -21,44 +21,48 @@ update-tablist: true
 
 name:
   max-length: 32
-  # Verbotene Wörter im Namen (optional)
+  blocked-words:
+    - 'admin'
+    - 'owner'
+
+# ==========================================================
+#  NICK SYSTEM  ->  /nick <Name>  (Permission: customname.nick)
+#  - Keine Farbcodes erlaubt!
+#  - Übernimmt automatisch die Farbe / den Gradient aus /customname!
+# ==========================================================
+nick:
+  enabled: true
+  min-length: 3
+  max-length: 16
+  allowed-regex: '^[A-Za-z0-9_]+$'
   blocked-words:
     - 'admin'
     - 'owner'
 
 # ==========================================================
 #  PREFIX SYSTEM  ->  /prefix <MiniMessage>
-#  Beispiel:
-#  /prefix <b><gradient:#7688FF:#9584FF><shadow:#183931:1>Gooner</shadow></gradient></b>
+#  (Kein GUI – reiner Befehl ohne Tab-Complete)
 # ==========================================================
 prefix:
   enabled: true
-  # Trennzeichen zwischen Prefix und Name (MiniMessage erlaubt)
   separator: ' '
-  # Maximale Länge des Prefixes (ohne Formatierung gezählt)
   max-length: 24
-  # Standard-Prefix für Spieler ohne eigenes Prefix (leer = keins)
   default: ''
-  # /prefix ohne Argumente öffnet das GUI
-  open-gui-without-args: true
-  # Verbotene Wörter im Prefix
   blocked-words:
     - 'admin'
     - 'owner'
 
 # ==========================================================
-#  HAUPT-GUI
-#  Jeder Slot, jedes Item, jeder Name und jede Lore-Zeile
-#  ist frei konfigurierbar. Slots werden bei 0 gezählt
-#  (Reihe 1 = 0-8, Reihe 2 = 9-17, ... Reihe 6 = 45-53).
+#  HAUPT-GUI (/customname -> 3 Reihen)
+#  Reihe 2 (Slots 9-17):
+#    - Slot 11: BLUE_DYE  (Color Picker -> öffnet Farb-Presets)
+#    - Slot 15: OAK_SIGN  (Gradient / Hex -> öffnet 4-Row Menü mit 2 Oak Signs)
 # ==========================================================
 gui:
   title: '<gradient:#7688FF:#9584FF><b>ᴄᴜsᴛᴏᴍ ɴᴀᴍᴇ</b></gradient>'
-  rows: 6
-  # GUI nach einer Aktion schließen (false = GUI bleibt offen)
+  rows: 3
   close-after-action: true
 
-  # Hintergrund-Füller
   filler:
     enabled: true
     material: BLACK_STAINED_GLASS_PANE
@@ -66,7 +70,6 @@ gui:
     lore: []
 
   items:
-    # --- VORSCHAU: Slot & Item hier frei einstellbar ---
     preview:
       enabled: true
       slot: 4
@@ -74,73 +77,123 @@ gui:
       name: '<preview>'
       lore:
         - '<dark_gray>▪ <gray>Name: <white><name>'
-        - '<dark_gray>▪ <gray>Prefix: <white><prefix>'
 
-    presets:
+    color-picker:
       enabled: true
-      slot: 20
-      material: GRAY_DYE
-      name: '<gradient:#7688FF:#9584FF><b>Farben</b></gradient>'
+      slot: 11
+      material: BLUE_DYE
+      name: '<gradient:#7688FF:#9584FF><b>Color Picker</b></gradient>'
       lore:
-        - '<gray>Wähle eine Farbe für deinen Namen'
+        - '<gray>Wähle eine fertige Farbe für deinen Namen'
 
-    minimessage:
+    gradient:
       enabled: true
-      slot: 22
-      material: WRITABLE_BOOK
-      name: '<gradient:#7688FF:#9584FF><b>MiniMessage Name</b></gradient>'
+      slot: 15
+      material: OAK_SIGN
+      name: '<gradient:#EE2466:#CFB1B9><b>Eigener Farbverlauf</b></gradient>'
       lore:
-        - '<gray>Schreibe deinen Namen im Chat'
-
-    prefix:
-      enabled: true
-      slot: 24
-      material: NAME_TAG
-      name: '<gradient:#7688FF:#9584FF><b>Prefix</b></gradient>'
-      lore:
-        - '<gray>Setze dein eigenes Prefix'
-        - '<dark_gray>/prefix <MiniMessage>'
+        - '<gray>Wähle 2 Hex-Farben (z.B. <white>#FF0000</white>)'
 
     reset:
       enabled: true
-      slot: 38
+      slot: 18
       material: BARRIER
-      name: '<red>Namen zurücksetzen</red>'
+      name: '<red>Farbe zurücksetzen</red>'
       lore: []
 
-    reset-prefix:
-      enabled: true
-      slot: 42
-      material: STRUCTURE_VOID
-      name: '<red>Prefix entfernen</red>'
-      lore: []
-
-    # --- ZURÜCK-BUTTON (wird automatisch angezeigt, wenn über die API z.B. aus /settings geöffnet) ---
+    # Wird automatisch angezeigt, wenn über die API (z.B. /settings) geöffnet
     back:
       enabled: true
-      slot: 48
+      slot: 21
       material: ARROW
       name: '<yellow>Zurück</yellow>'
       lore: []
 
-    # --- SCHLIESSEN-BUTTON ---
     close:
       enabled: true
-      slot: 49
+      slot: 22
       material: RED_STAINED_GLASS_PANE
       name: '<red><b>Schließen</b></red>'
       lore: []
 
 # ==========================================================
-#  FARB-AUSWAHL (Selector)
-#  Farben können beliebig ergänzt, entfernt oder umsortiert
-#  werden. Ohne "slot" werden sie automatisch platziert.
-#    name        = Item-Name
-#    material    = Item
-#    format      = MiniMessage Format, <player> = Spielername
-#    slot        = optional, fester Slot
-#    permission  = optional, benötigte Permission
-#    lore        = optional, eigene Lore (leer = keine Lore)
+#  GRADIENT / HEX-MENÜ (4 Reihen -> 2x OAK_SIGN in Reihe 2)
+#  - Ab 1.21.6+: Öffnet nativen Minecraft Dialog mit Save-Button
+#  - Unter 1.21.6: Öffnet Anvil GUI (1. Paper, 2. NameTag, 3. Grün/Rot Glas)
+# ==========================================================
+gradient-menu:
+  title: '<gradient:#EE2466:#CFB1B9><b>ꜰᴀʀʙᴠᴇʀʟᴀᴜꜰ</b></gradient>'
+  rows: 4
+
+  filler:
+    enabled: true
+    material: BLACK_STAINED_GLASS_PANE
+    name: ' '
+    lore: []
+
+  preview:
+    enabled: true
+    slot: 4
+    material: PLAYER_HEAD
+    name: '<preview>'
+    lore:
+      - '<dark_gray>▪ <gray>Farbe #1: <color_1>'
+      - '<dark_gray>▪ <gray>Farbe #2: <color_2>'
+
+  color-1:
+    enabled: true
+    slot: 11
+    material: OAK_SIGN
+    name: '<gradient:#7688FF:#9584FF><b>1. Farbe setzen</b></gradient>'
+    lore:
+      - '<gray>Aktuell: <color_1>'
+      - '<dark_gray>Klicke, um einen Hex-Code einzugeben (z.B. #FF0000)'
+
+  color-2:
+    enabled: true
+    slot: 15
+    material: OAK_SIGN
+    name: '<gradient:#7688FF:#9584FF><b>2. Farbe setzen</b></gradient>'
+    lore:
+      - '<gray>Aktuell: <color_2>'
+      - '<dark_gray>Klicke, um einen Hex-Code einzugeben (z.B. #FF0000)'
+
+  back-button:
+    enabled: true
+    slot: 30
+    material: ARROW
+    name: '<yellow>Zurück</yellow>'
+    lore: []
+
+  close-button:
+    enabled: true
+    slot: 32
+    material: RED_STAINED_GLASS_PANE
+    name: '<red><b>Schließen</b></red>'
+    lore: []
+
+  # Einstellungen für 1.21.6+ Dialog
+  dialog:
+    title: '<gradient:#EE2466:#CFB1B9><b>Farbcode #<index></b></gradient>'
+    body: '<gray>Gib deinen Hex-Farbcode ein (Beispiel: <white>#FF0000</white>):'
+    input-label: '<gray>Farbcode (#RRGGBB)'
+    save-button: '<green>Save</green>'
+    cancel-button: '<red>Abbrechen</red>'
+
+  # Einstellungen für < 1.21.6 Anvil GUI
+  anvil:
+    title: '<dark_gray>Farbcode #<index> (#FF0000)'
+    paper-lore: []
+    nametag-name: '<gray>Format: <white>#FF0000'
+    nametag-lore: []
+    valid-name: '<green><b>Speichern:</b></green> <color:<hex>><hex></color>'
+    valid-lore: []
+    invalid-name: '<red><b>Ungültiger Farbcode!</b></red>'
+    invalid-lore:
+      - '<gray>Beispiel: <white>#FF0000'
+
+# ==========================================================
+#  FARB-AUSWAHL (Color Picker)
 # ==========================================================
 color-menu:
   title: '<gradient:#7688FF:#9584FF><b>ꜰᴀʀʙᴇɴ</b></gradient>'
@@ -219,7 +272,6 @@ color-menu:
     - name: '<black>Schwarz</black>'
       material: BLACK_DYE
       format: '<black><player></black>'
-    # --- Beispiele für eigene Gradients / Effekte ---
     - name: '<gradient:#7688FF:#9584FF><b>Gooner</b></gradient>'
       material: AMETHYST_SHARD
       format: '<b><gradient:#7688FF:#9584FF><shadow:#183931:1><player></shadow></gradient></b>'
@@ -227,6 +279,6 @@ color-menu:
       material: NETHER_STAR
       format: '<rainbow><player></rainbow>'
       permission: 'customname.color.rainbow'
-    - name: '<gradient:#FF512F:#F09819>Sunset</gradient>'
+    - name: '<gradient:#EE2466:#CFB1B9>Rose</gradient>'
       material: MAGMA_CREAM
-      format: '<gradient:#FF512F:#F09819><player></gradient>'
+      format: '<gradient:#EE2466:#CFB1B9><player></gradient>'

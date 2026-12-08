@@ -24,8 +24,12 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * Baut die GUIs des Plugins komplett aus der config.yml.
- * Jeder Slot, jedes Item und jede Lore-Zeile ist konfigurierbar.
+ * Baut die GUIs des Plugins komplett aus der config.yml:
+ * <ul>
+ *   <li><b>Hauptmenü (3 Reihen)</b>: Blue Dye (Color Picker) &amp; Oak Sign (Gradient / Hex-Menü) in Reihe 2 – ohne Prefix-Items</li>
+ *   <li><b>Gradient-Menü (4 Reihen)</b>: 2x Oak Sign in Reihe 2 für Farbe #1 und Farbe #2 (Dialog ab 1.21.6+, Anvil unter 1.21.6)</li>
+ *   <li><b>Farb-Auswahl (Color Picker)</b>: Alle Preset-Farben aus {@code color-menu.colors}</li>
+ * </ul>
  */
 public class CustomNameGUI {
 
@@ -44,11 +48,11 @@ public class CustomNameGUI {
     }
 
     // ==================================================================
-    //  HAUPTMENÜ
+    //  HAUPTMENÜ (standardmäßig 3 Reihen: Blue Dye + Oak Sign in Reihe 2)
     // ==================================================================
     public void open() {
         ConfigurationSection gui = section("gui");
-        int rows = clampRows(gui == null ? 6 : gui.getInt("rows", 6));
+        int rows = clampRows(gui == null ? 3 : gui.getInt("rows", 3));
         Component title = Text.parse(gui == null
                 ? "<gray>CustomName"
                 : gui.getString("title", "<gray>CustomName"), resolvers());
@@ -64,29 +68,26 @@ public class CustomNameGUI {
             ConfigurationSection items = gui.getConfigurationSection("items");
             if (items != null) {
                 place(inv, holder, reserved, items.getConfigurationSection("preview"), MenuAction.of(MenuAction.Type.NONE), 4);
-                place(inv, holder, reserved, items.getConfigurationSection("presets"), MenuAction.of(MenuAction.Type.OPEN_COLORS), 20);
-                place(inv, holder, reserved, items.getConfigurationSection("minimessage"), MenuAction.of(MenuAction.Type.INPUT_NAME), 22);
-                place(inv, holder, reserved, items.getConfigurationSection("prefix"), MenuAction.of(MenuAction.Type.INPUT_PREFIX), 24);
-                place(inv, holder, reserved, items.getConfigurationSection("reset"), MenuAction.of(MenuAction.Type.RESET_NAME), 38);
-                place(inv, holder, reserved, items.getConfigurationSection("reset-prefix"), MenuAction.of(MenuAction.Type.RESET_PREFIX), 42);
+                // Reihe 2 (Slots 9..17): Blue Dye (Slot 11) = Color Picker, Oak Sign (Slot 15) = Gradient / Hex Creator
+                place(inv, holder, reserved, items.getConfigurationSection("color-picker"), MenuAction.of(MenuAction.Type.OPEN_COLORS), 11);
+                place(inv, holder, reserved, items.getConfigurationSection("gradient"), MenuAction.of(MenuAction.Type.OPEN_GRADIENT), 15);
+                place(inv, holder, reserved, items.getConfigurationSection("reset"), MenuAction.of(MenuAction.Type.RESET_NAME), 18);
 
-                // Optionaler Zurück-Button (z.B. wenn aus /settings via API geöffnet)
+                // Optionaler Zurück-Button (z.B. wenn über die API aus /settings geöffnet)
                 if (backCallback != null) {
                     ConfigurationSection backSec = items.getConfigurationSection("back");
+                    int defaultBackSlot = rows * 9 - 6; // bei 3 Reihen = Slot 21
                     if (backSec != null) {
-                        place(inv, holder, reserved, backSec, MenuAction.of(MenuAction.Type.BACK), 48);
-                    } else {
-                        int defaultBackSlot = rows * 9 - 6; // z.B. Slot 48 bei 6 Reihen
-                        if (defaultBackSlot >= 0 && defaultBackSlot < inv.getSize() && !reserved.contains(defaultBackSlot)) {
-                            ItemStack backItem = buildItem("ARROW", "<yellow>Zurück</yellow>", List.of(), resolvers(), false);
-                            inv.setItem(defaultBackSlot, backItem);
-                            reserved.add(defaultBackSlot);
-                            holder.setAction(defaultBackSlot, MenuAction.of(MenuAction.Type.BACK));
-                        }
+                        place(inv, holder, reserved, backSec, MenuAction.of(MenuAction.Type.BACK), defaultBackSlot);
+                    } else if (defaultBackSlot >= 0 && defaultBackSlot < inv.getSize() && !reserved.contains(defaultBackSlot)) {
+                        ItemStack backItem = buildItem("ARROW", "<yellow>Zurück</yellow>", List.of(), resolvers(), false);
+                        inv.setItem(defaultBackSlot, backItem);
+                        reserved.add(defaultBackSlot);
+                        holder.setAction(defaultBackSlot, MenuAction.of(MenuAction.Type.BACK));
                     }
                 }
 
-                place(inv, holder, reserved, items.getConfigurationSection("close"), MenuAction.of(MenuAction.Type.CLOSE), 49);
+                place(inv, holder, reserved, items.getConfigurationSection("close"), MenuAction.of(MenuAction.Type.CLOSE), 22);
             }
         }
 
@@ -94,7 +95,52 @@ public class CustomNameGUI {
     }
 
     // ==================================================================
-    //  FARB-AUSWAHL (Selector)
+    //  GRADIENT / HEX-MENÜ (4 Reihen, 2x Oak Sign in Reihe 2)
+    // ==================================================================
+    public void openGradientMenu() {
+        openGradientMenu(false);
+    }
+
+    public void openGradientMenu(boolean directExternalBack) {
+        ConfigurationSection menu = section("gradient-menu");
+        int rows = clampRows(menu == null ? 4 : menu.getInt("rows", 4));
+        Component title = Text.parse(menu == null
+                ? "<gray>Gradient Farben"
+                : menu.getString("title", "<gray>Gradient Farben"), resolvers());
+
+        Consumer<Player> gradientBack = directExternalBack
+                ? backCallback
+                : p -> new CustomNameGUI(plugin, p, backCallback).open();
+
+        CustomNameHolder holder = new CustomNameHolder(CustomNameHolder.MenuType.GRADIENT, gradientBack, backCallback);
+        Inventory inv = Bukkit.createInventory(holder, rows * 9, title);
+        holder.bind(inv);
+
+        Set<Integer> reserved = new HashSet<>();
+        fill(inv, holder, menu == null ? null : menu.getConfigurationSection("filler"));
+
+        if (menu != null) {
+            place(inv, holder, reserved, menu.getConfigurationSection("preview"), MenuAction.of(MenuAction.Type.NONE), 4);
+            // 2 Oak Signs in der 2. Reihe (Slots 11 und 15)
+            place(inv, holder, reserved, menu.getConfigurationSection("color-1"), MenuAction.of(MenuAction.Type.PICK_HEX_COLOR_1), 11);
+            place(inv, holder, reserved, menu.getConfigurationSection("color-2"), MenuAction.of(MenuAction.Type.PICK_HEX_COLOR_2), 15);
+            place(inv, holder, reserved, menu.getConfigurationSection("back-button"), MenuAction.of(MenuAction.Type.BACK), 30);
+            place(inv, holder, reserved, menu.getConfigurationSection("close-button"), MenuAction.of(MenuAction.Type.CLOSE), 32);
+        } else {
+            // Fallback falls Sektion in alter Config fehlt
+            inv.setItem(11, buildItem("OAK_SIGN", "<gradient:#7688FF:#9584FF><b>Farbe #1</b></gradient>", List.of(), resolvers(), false));
+            holder.setAction(11, MenuAction.of(MenuAction.Type.PICK_HEX_COLOR_1));
+            inv.setItem(15, buildItem("OAK_SIGN", "<gradient:#7688FF:#9584FF><b>Farbe #2</b></gradient>", List.of(), resolvers(), false));
+            holder.setAction(15, MenuAction.of(MenuAction.Type.PICK_HEX_COLOR_2));
+            inv.setItem(31, buildItem("ARROW", "<yellow>Zurück</yellow>", List.of(), resolvers(), false));
+            holder.setAction(31, MenuAction.of(MenuAction.Type.BACK));
+        }
+
+        player.openInventory(inv);
+    }
+
+    // ==================================================================
+    //  FARB-AUSWAHL (Preset Color Picker)
     // ==================================================================
     public void openColorMenu() {
         openColorMenu(false);
@@ -130,7 +176,7 @@ public class CustomNameGUI {
             place(inv, holder, reserved, menu.getConfigurationSection("back-button"), MenuAction.of(MenuAction.Type.BACK), 48);
             place(inv, holder, reserved, menu.getConfigurationSection("close-button"), MenuAction.of(MenuAction.Type.CLOSE), 50);
 
-            // Farben: beliebig viele, einfach in der config.yml ergänzen
+            String visibleName = plugin.getNameManager().getVisiblePlainName(player);
             List<ColorPreset> presets = loadColorPresets(plugin);
             int auto = 0;
             int[] layout = autoSlots(rows);
@@ -160,17 +206,17 @@ public class CustomNameGUI {
                     continue;
                 }
 
-                String resolvedFormat = preset.resolveFormat(player.getName());
+                String previewResolved = preset.resolveFormat(visibleName);
                 Component preview;
                 try {
-                    preview = Text.parse(resolvedFormat);
+                    preview = Text.parse(previewResolved);
                 } catch (Exception e) {
                     plugin.getLogger().warning("Ungültiges MiniMessage Format bei Farbe '"
                             + Text.plain(preset.name()) + "': " + preset.format());
                     continue;
                 }
                 TagResolver[] colorResolvers = new TagResolver[]{
-                        Text.placeholder("player", player.getName()),
+                        Text.placeholder("player", visibleName),
                         Text.placeholder("preview", preview)
                 };
 
@@ -183,7 +229,8 @@ public class CustomNameGUI {
                 );
                 inv.setItem(slot, item);
                 reserved.add(slot);
-                holder.setAction(slot, new MenuAction(MenuAction.Type.SELECT_COLOR, resolvedFormat));
+                // Wichtig: Wir übergeben das Template (mit <player>), damit /nick später automatisch mitgefärbt wird!
+                holder.setAction(slot, new MenuAction(MenuAction.Type.SELECT_COLOR, preset.format()));
             }
         }
 
@@ -228,23 +275,28 @@ public class CustomNameGUI {
 
     /** Platzhalter für Titel, Namen und Lore. */
     private TagResolver[] resolvers() {
-        String rawName = plugin.getNameManager().getCustomName(player.getUniqueId());
-        Component nameComponent;
-        try {
-            nameComponent = rawName == null ? Component.text(player.getName()) : Text.parse(rawName);
-        } catch (Exception e) {
-            nameComponent = Component.text(player.getName());
-        }
-        Component prefixComponent = plugin.getPrefixManager().getPrefixComponent(player.getUniqueId());
+        String visibleName = plugin.getNameManager().getVisiblePlainName(player);
+        Component nameComponent = plugin.getNameManager().getNameOnlyComponent(player);
+        String rawName = plugin.getNameManager().getResolvedCustomName(player);
+
+        String c1 = plugin.getNameManager().getGradientColor1(player.getUniqueId());
+        String c2 = plugin.getNameManager().getGradientColor2(player.getUniqueId());
+        Component c1Comp = c1 == null
+                ? Text.parse("<gray>Nicht gesetzt")
+                : Text.parse("<color:" + c1 + ">" + c1 + "</color>");
+        Component c2Comp = c2 == null
+                ? Text.parse("<gray>Nicht gesetzt")
+                : Text.parse("<color:" + c2 + ">" + c2 + "</color>");
 
         return new TagResolver[]{
-                Text.placeholder("player", player.getName()),
+                Text.placeholder("player", visibleName),
+                Text.placeholder("real_player", player.getName()),
                 Text.placeholder("name", nameComponent),
-                Text.placeholder("prefix", prefixComponent),
-                Text.placeholder("raw_name", rawName == null ? player.getName() : rawName),
-                Text.placeholder("raw_prefix",
-                        plugin.getPrefixManager().getRawPrefix(player.getUniqueId()) == null
-                                ? "-" : plugin.getPrefixManager().getRawPrefix(player.getUniqueId())),
+                Text.placeholder("raw_name", rawName),
+                Text.placeholder("color_1", c1Comp),
+                Text.placeholder("color_2", c2Comp),
+                Text.placeholder("raw_color_1", c1 == null ? "-" : c1),
+                Text.placeholder("raw_color_2", c2 == null ? "-" : c2),
                 Text.placeholder("preview", plugin.getNameManager().buildDisplayName(player))
         };
     }
@@ -308,16 +360,12 @@ public class CustomNameGUI {
             meta.displayName(Text.parseItem(name, resolvers));
         }
 
-        // Lore kommt ausschließlich aus der Config – keine fest einprogrammierten
-        // Beschreibungstexte mehr.
         if (lore != null && !lore.isEmpty()) {
             meta.lore(Text.parseItemLore(lore, resolvers));
         } else {
             meta.lore(null);
         }
 
-        // Versteckt Attribute / zusätzliche Item-Beschreibungen (z.B. Trank- oder
-        // Verzauberungs-Tooltips) damit nur Name + Config-Lore sichtbar sind.
         meta.addItemFlags(ItemFlag.values());
 
         if (meta instanceof SkullMeta skullMeta) {

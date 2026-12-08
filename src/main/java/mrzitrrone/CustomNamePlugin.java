@@ -3,7 +3,9 @@ package mrzitrrone;
 import mrzitrrone.api.CustomNameAPI;
 import mrzitrrone.api.CustomNameAPIImpl;
 import mrzitrrone.commands.CustomNameCommand;
+import mrzitrrone.commands.NickCommand;
 import mrzitrrone.commands.PrefixCommand;
+import mrzitrrone.listeners.AnvilInputListener;
 import mrzitrrone.listeners.ChatListener;
 import mrzitrrone.listeners.GUIListener;
 import mrzitrrone.listeners.JoinListener;
@@ -34,6 +36,7 @@ public class CustomNamePlugin extends JavaPlugin {
     private File namesFile;
     private FileConfiguration namesConfig;
     private GUIListener guiListener;
+    private AnvilInputListener anvilInputListener;
     private CustomNameAPI api;
 
     @Override
@@ -54,13 +57,16 @@ public class CustomNamePlugin extends JavaPlugin {
 
         registerCommand("customname", new CustomNameCommand(this));
         registerCommand("prefix", new PrefixCommand(this));
+        registerCommand("nick", new NickCommand(this));
 
         guiListener = new GUIListener(this);
+        anvilInputListener = new AnvilInputListener(this);
         ChatListener chatListener = new ChatListener(this, guiListener);
 
         Bukkit.getPluginManager().registerEvents(new JoinListener(this), this);
         Bukkit.getPluginManager().registerEvents(chatListener, this);
         Bukkit.getPluginManager().registerEvents(guiListener, this);
+        Bukkit.getPluginManager().registerEvents(anvilInputListener, this);
 
         // Öffentliche Entwickler-API im Bukkit ServicesManager registrieren
         api = new CustomNameAPIImpl(this);
@@ -131,4 +137,5 @@ public class CustomNamePlugin extends JavaPlugin {
     public MiniMessage getMiniMessage() { return miniMessage; }
     public FileConfiguration getNamesConfig() { return namesConfig; }
     public GUIListener getGuiListener() { return guiListener; }
+    public AnvilInputListener getAnvilInputListener() { return anvilInputListener; }
 }

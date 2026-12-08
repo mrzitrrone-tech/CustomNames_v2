@@ -29,11 +29,11 @@
     </repositories>
 
     <dependencies>
-        <!-- Paper API 1.21.4 (enthält Adventure 4.18+ -> <shadow> Tag) -->
+        <!-- Paper API 1.21.8 (enthält Adventure 4.24+ -> <shadow> Tag & Dialog API ab 1.21.6+) -->
         <dependency>
             <groupId>io.papermc.paper</groupId>
             <artifactId>paper-api</artifactId>
-            <version>1.21.4-R0.1-SNAPSHOT</version>
+            <version>1.21.8-R0.1-SNAPSHOT</version>
             <scope>provided</scope>
         </dependency>
 

@@ -6,15 +6,30 @@ messages:
   player-not-found: '<red>Spieler <white><player></white> wurde nicht gefunden!'
 
   no-permission: '<red>Du hast keine Berechtigung dafür!'
-  no-permission-nick: '<red>Du hast keine Berechtigung für Nicknames! Du kannst nur Farben ändern.'
+  no-permission-nick: '<red>Du hast keine Berechtigung für /nick!'
   no-permission-prefix: '<red>Du hast keine Berechtigung für ein eigenes Prefix!'
 
-  name-changed: '<green>Dein Name wurde geändert: <reset><name>'
+  name-changed: '<green>Deine Namensfarbe wurde geändert: <reset><name>'
   name-changed-other: '<green>Name von <white><player></white> geändert: <reset><name>'
-  name-reset: '<green>Dein Name wurde zurückgesetzt!'
+  name-reset: '<green>Deine Namensfarbe wurde zurückgesetzt!'
   name-reset-other: '<green>Name von <white><player></white> wurde zurückgesetzt!'
   name-too-long: '<red>Dein Name ist zu lang! Maximum: <max> Zeichen'
   name-blocked: '<red>Dieser Name ist nicht erlaubt!'
+  customname-not-nick: '<red>/customname ändert nur deine Farbe! Dein eigener Name (<white><player></white>) muss enthalten sein. Nutze <white>/nick</white> für einen anderen Namen.'
+
+  hex-color-saved: '<green>Farbe #<index> (<color>) gespeichert! Vorschau: <reset><name>'
+  invalid-hex-color: '<red>Ungültiger Hex-Farbcode! Bitte nutze das Format <white>#FF0000</white>.'
+
+  nick-changed: '<green>Dein Nickname wurde geändert: <reset><name>'
+  nick-changed-other: '<green>Nickname von <white><player></white> gesetzt auf: <white><name>'
+  nick-reset: '<green>Dein Nickname wurde zurückgesetzt!'
+  nick-reset-other: '<green>Nickname von <white><player></white> wurde zurückgesetzt!'
+  nick-no-colors: '<red>Bei /nick sind keine Farben oder Leerzeichen erlaubt! Deine Farbe aus <white>/customname</white> wird automatisch übernommen.'
+  nick-too-short: '<red>Dein Nickname ist zu kurz! Minimum: <min> Zeichen'
+  nick-too-long: '<red>Dein Nickname ist zu lang! Maximum: <max> Zeichen'
+  nick-invalid-chars: '<red>Dein Nickname darf nur Buchstaben, Zahlen und Unterstriche enthalten!'
+  nick-disabled: '<red>Das /nick-System ist deaktiviert!'
+  nick-usage: '<gray>Nutzung: <white>/nick <Name></white> <dark_gray>| <white>/nick reset'
 
   prefix-changed: '<green>Dein Prefix wurde gesetzt: <reset><prefix>'
   prefix-changed-other: '<green>Prefix von <white><player></white> gesetzt: <reset><prefix>'
@@ -28,9 +43,10 @@ messages:
   invalid-format: '<red>Ungültiges MiniMessage Format!'
 
   enter-minimessage: '<green>Gib dein MiniMessage Format im Chat ein:'
-  enter-minimessage-example: '<gray>Beispiel: <white><gradient:#7688FF:#9584FF>MrZitrrone</gradient>'
+  enter-minimessage-example: '<gray>Beispiel: <white><gradient:#EE2466:#CFB1B9><player></gradient>'
   enter-prefix: '<green>Gib dein Prefix im Chat ein:'
   enter-prefix-example: '<gray>Beispiel: <white><b><gradient:#7688FF:#9584FF><shadow:#183931:1>Gooner</shadow></gradient></b>'
+  enter-nick: '<green>Gib deinen neuen Nicknamen im Chat ein (ohne Farbcodes):'
   input-cancel-hint: '<dark_gray>Schreibe <white>cancel</white> zum Abbrechen.'
   chat-cancelled: '<red>Eingabe abgebrochen.'
 
